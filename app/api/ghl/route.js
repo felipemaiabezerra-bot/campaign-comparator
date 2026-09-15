@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+import { crmSummary, crmDebug, ghlConfigured } from '../../../lib/ghl';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(request) {
+  let body = {};
+  try {
+    body = await request.json();
+  } catch (e) {
+    body = {};
+  }
+
+  if (!ghlConfigured()) {
+    return NextResponse.json(
+      { error: { code: 'ghl_not_configured', message: 'GoHighLevel não configurado no servidor.' } },
+      { status: 200 },
+    );
+  }
+
+  try {
+    const period = body.period || {};
+    const data = body.view === 'debug' ? await crmDebug(period) : await crmSummary(period);
+    return NextResponse.json({ payload: data, cache: { storedAt: Date.now() } });
+  } catch (err) {
+    const code = (err && err.code) || 'ghl_error';
+    return NextResponse.json(
+      {
+        error: {
+          code,
+          message: (err && err.message) || 'Falha ao consultar o GoHighLevel.',
+          retryable: Boolean(err && err.retryable),
+        },
+      },
+      { status: code === 'ghl_unauthorized' ? 401 : 502 },
+    );
+  }
+}
