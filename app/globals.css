@@ -471,3 +471,16 @@ footer{color:var(--ink-3);border-top-color:var(--line)}
 :root[data-theme="dark"] .dst{background:#ffffff08;border-color:#ffffff14}
 :root[data-theme="dark"] .crmhead{background:#ffffff08;border-color:#ffffff14}
 :root[data-theme="dark"] .dtbl thead th{background:var(--surface)}
+
+/* ===== Seletor de idioma ===== */
+.langsel{display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 10px}
+.langsel span{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.langsel select{min-height:0;padding:4px 8px;font-size:12.5px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.tabs .tab.logout{margin-left:0}
+@media (max-width:640px){.langsel span{display:none}.langsel{padding:0 6px}}
+:root[data-theme="dark"] .langsel select{background:#ffffff0d;border-color:#ffffff1f;color:#fff}
+
+/* login */
+.loginbox .langrow{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.loginbox .langrow button{background:transparent;border:1px solid var(--line);color:var(--ink-3);border-radius:999px;padding:3px 12px;font-size:12px;min-height:0;box-shadow:none}
+.loginbox .langrow button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}

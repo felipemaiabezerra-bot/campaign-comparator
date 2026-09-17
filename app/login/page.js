@@ -1,11 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { LANGS, detectLang, setLang, makeI18n } from '../../lib/i18n';
+
+const TXT = {
+  pt: {
+    title: 'Painel de campanhas',
+    sub: 'Área restrita — Tower Home Loans · Meta Ads.',
+    pass: 'Senha',
+    enter: 'Entrar',
+    busy: 'Entrando…',
+    fail: 'Não foi possível entrar.',
+    conn: 'Falha de conexão. Tente de novo.',
+  },
+  es: {
+    title: 'Panel de campañas',
+    sub: 'Área restringida — Tower Home Loans · Meta Ads.',
+    pass: 'Contraseña',
+    enter: 'Entrar',
+    busy: 'Entrando…',
+    fail: 'No fue posible entrar.',
+    conn: 'Error de conexión. Inténtalo de nuevo.',
+  },
+  en: {
+    title: 'Campaign dashboard',
+    sub: 'Restricted area — Tower Home Loans · Meta Ads.',
+    pass: 'Password',
+    enter: 'Sign in',
+    busy: 'Signing in…',
+    fail: 'Could not sign in.',
+    conn: 'Connection failed. Try again.',
+  },
+};
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lang, setLangState] = useState('pt');
+
+  useEffect(() => { setLangState(detectLang()); }, []);
+  const t = TXT[lang] || TXT.pt;
+
+  function pick(code) {
+    setLang(code);
+    setLangState(code);
+    setError('');
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -22,9 +63,9 @@ export default function LoginPage() {
         window.location.href = '/';
         return;
       }
-      setError(body.message || 'Não foi possível entrar.');
+      setError(t.fail);
     } catch (err) {
-      setError('Falha de conexão. Tente de novo.');
+      setError(t.conn);
     }
     setBusy(false);
   }
@@ -32,21 +73,33 @@ export default function LoginPage() {
   return (
     <div className="loginwrap">
       <form className="loginbox" onSubmit={submit}>
-        <h1>Painel de campanhas</h1>
-        <p>Área restrita — Tower Home Loans · Meta Ads.</p>
+        <h1>{t.title}</h1>
+        <p>{t.sub}</p>
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Senha"
+          placeholder={t.pass}
           autoFocus
           autoComplete="current-password"
-          aria-label="Senha"
+          aria-label={t.pass}
         />
         <p className="err">{error}</p>
         <button type="submit" disabled={busy || !password}>
-          {busy ? 'Entrando…' : 'Entrar'}
+          {busy ? t.busy : t.enter}
         </button>
+        <div className="langrow">
+          {LANGS.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              aria-pressed={l.code === lang}
+              onClick={() => pick(l.code)}
+            >
+              {l.short}
+            </button>
+          ))}
+        </div>
       </form>
     </div>
   );
