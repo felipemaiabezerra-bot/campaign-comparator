@@ -71,8 +71,11 @@ select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outlin
 .cmp .d.up{color:var(--good)} .cmp .d.down{color:var(--bad)} .cmp .d.flat{color:var(--ink-3)}
 .cmp .hint{font-size:11.5px;color:var(--ink-3);text-align:left;padding:8px 14px 10px;border-top:1px solid var(--line-soft)}
 
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.col{display:grid;gap:14px;align-content:start}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.col{display:contents}
+.cell{min-width:0;display:grid;gap:14px;align-content:start}
+.col[data-side="A"] .cell{grid-column:1}
+.col[data-side="B"] .cell{grid-column:2}
 .colhead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:6px;border:1px solid var(--line);background:var(--surface);border-left:4px solid var(--a)}
 .col[data-side="B"] .colhead{border-left-color:var(--b)}
 .colhead .nm{font-weight:600;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -201,6 +204,8 @@ table.t th{border-bottom:1px solid var(--line)}
   .okpis{grid-template-columns:repeat(3,1fr)}
   .grid2{grid-template-columns:1fr}
   .cols{grid-template-columns:1fr}
+  .col{display:grid;gap:14px;align-content:start}
+  .cell{grid-column:1 !important;grid-row:auto !important}
   .kpis{grid-template-columns:repeat(3,1fr)}
 }
 @media (max-width:520px){
@@ -478,7 +483,9 @@ footer{color:var(--ink-3);border-top-color:var(--line)}
 .langsel select{min-height:0;padding:4px 8px;font-size:12.5px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .tabs .tab.logout{margin-left:0}
 @media (max-width:640px){.langsel span{display:none}.langsel{padding:0 6px}}
-:root[data-theme="dark"] .langsel select{background:#ffffff0d;border-color:#ffffff1f;color:#fff}
+:root[data-theme="dark"] .langsel select{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+select option{background:var(--surface-2);color:var(--ink)}
+select optgroup{background:var(--surface-2);color:var(--ink)}
 
 /* login */
 .loginbox .langrow{display:flex;justify-content:center;gap:6px;margin-top:4px}
