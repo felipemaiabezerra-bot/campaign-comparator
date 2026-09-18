@@ -11,6 +11,7 @@ const TXT = {
     enter: 'Entrar',
     busy: 'Entrando…',
     fail: 'Não foi possível entrar.',
+    many: 'Muitas tentativas. Espere alguns minutos.',
     conn: 'Falha de conexão. Tente de novo.',
   },
   es: {
@@ -20,6 +21,7 @@ const TXT = {
     enter: 'Entrar',
     busy: 'Entrando…',
     fail: 'No fue posible entrar.',
+    many: 'Demasiados intentos. Espera unos minutos.',
     conn: 'Error de conexión. Inténtalo de nuevo.',
   },
   en: {
@@ -29,6 +31,7 @@ const TXT = {
     enter: 'Sign in',
     busy: 'Signing in…',
     fail: 'Could not sign in.',
+    many: 'Too many attempts. Wait a few minutes.',
     conn: 'Connection failed. Try again.',
   },
 };
@@ -63,7 +66,7 @@ export default function LoginPage() {
         window.location.href = '/';
         return;
       }
-      setError(t.fail);
+      setError(res.status === 429 ? t.many : t.fail);
     } catch (err) {
       setError(t.conn);
     }
