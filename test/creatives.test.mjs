@@ -1,0 +1,72 @@
+// Agrupamento por criativo (Graph API simulada) e regras de ranking.
+process.env.META_ACCESS_TOKEN = 'fake';
+process.env.META_AD_ACCOUNT_ID = '1323854968064258';
+
+const vv = (n) => [{ action_type: 'video_view', value: String(n) }];
+const ads = [
+  { id: 'a1', name: 'Mafe/Juan Rent', effective_status: 'ACTIVE', campaign_id: 'c1', campaign: { name: 'ESP CAMPAIGN 043' }, creative: { id: 'cr-video', name: 'Vídeo Mafe/Juan', video_id: 'v1', thumbnail_url: 'https://cdn/thumb1.jpg', object_type: 'VIDEO' } },
+  { id: 'a2', name: 'Mafe/Juan Rent (cópia 042)', effective_status: 'PAUSED', campaign_id: 'c2', campaign: { name: 'ESP CAMPAIGN 042' }, creative: { id: 'cr-video', name: 'Vídeo Mafe/Juan', video_id: 'v1', thumbnail_url: 'https://cdn/thumb1.jpg', object_type: 'VIDEO' } },
+  { id: 'a3', name: 'Mafe Rent', effective_status: 'ACTIVE', campaign_id: 'c1', campaign: { name: 'ESP CAMPAIGN 043' }, creative: { id: 'cr-img', name: 'Imagem Mafe', image_url: 'https://cdn/img.jpg', object_type: 'PHOTO' } },
+  { id: 'a4', name: 'Sem entrega', effective_status: 'PAUSED', campaign_id: 'c1', creative: { id: 'cr-x', name: 'x', image_url: 'https://cdn/x.jpg' } },
+];
+const insights = [
+  { ad_id: 'a1', spend: '1400.00', impressions: '40000', reach: '28000', clicks: '1300', inline_link_clicks: '900', actions: [{ action_type: 'leadgen.other', value: '110' }, { action_type: 'video_view', value: '12000' }],
+    video_play_actions: vv(15000), video_thruplay_watched_actions: vv(5000), video_p50_watched_actions: vv(6000), video_p100_watched_actions: vv(2000), video_avg_time_watched_actions: vv(9) },
+  { ad_id: 'a2', spend: '200.00', impressions: '6000', reach: '5000', clicks: '150', inline_link_clicks: '100', actions: [{ action_type: 'leadgen.other', value: '14' }, { action_type: 'video_view', value: '1500' }],
+    video_play_actions: vv(2000), video_thruplay_watched_actions: vv(600), video_p50_watched_actions: vv(700), video_p100_watched_actions: vv(250), video_avg_time_watched_actions: vv(8) },
+  { ad_id: 'a3', spend: '248.00', impressions: '9000', reach: '4000', clicks: '200', inline_link_clicks: '120', actions: [{ action_type: 'leadgen.other', value: '8' }] },
+];
+globalThis.fetch = async (url) => {
+  const u = new URL(String(url));
+  const p = u.pathname;
+  let data = [];
+  if (p.endsWith('/ads')) {
+    const f = u.searchParams.get('fields') || '';
+    if (!f.includes('thumbnail_width(480)')) throw new Error('faltou pedir miniatura maior');
+    data = ads;
+  } else if (p.endsWith('/insights')) {
+    const f = u.searchParams.get('fields') || '';
+    if (!f.includes('video_thruplay_watched_actions')) throw new Error('faltou pedir métricas de vídeo');
+    data = insights;
+  }
+  return { ok: true, status: 200, json: async () => ({ data }) };
+};
+
+const { runQuery } = await import('../lib/meta.js');
+const { rankCreatives } = await import('../lib/analysis.js');
+let fail = 0;
+const check = (ok, label, extra) => { if (!ok) fail++; console.log((ok ? '✓ ' : '✗ ') + label + (extra ? ' — ' + extra : '')); };
+
+const rows = await runQuery({ creatives: true, date_preset: 'last_14d' });
+check(rows.length === 2, 'criativo sem entrega fica de fora; os outros viram uma linha por criativo', rows.length + ' linhas');
+const vid = rows.find((r) => r.creative_id === 'cr-video');
+check(vid && vid.type === 'video', 'reconhece vídeo pelo video_id');
+check(vid.ads.length === 2 && vid.campaigns.length === 2, 'o mesmo vídeo em duas campanhas vira uma linha com as duas', vid.campaigns.map((c) => c.name).join(' + '));
+check(vid.spend === 1600 && vid.leads === 124, 'soma gasto e leads dos dois anúncios', vid.spend + ' / ' + vid.leads);
+check(vid.views3s === 13500 && vid.thruplay === 5600 && vid.p100 === 2250, 'soma as métricas de vídeo', vid.views3s + ' / ' + vid.thruplay + ' / ' + vid.p100);
+check(vid.active_ads === 1, 'conta só o anúncio ativo');
+check(Math.abs(vid.frequency - 46000 / 33000) < 0.001, 'frequência recalculada = impressões ÷ alcance somados');
+const img = rows.find((r) => r.creative_id === 'cr-img');
+check(img && img.type === 'image' && img.thumbnail === 'https://cdn/img.jpg', 'imagem usa image_url como miniatura');
+check(vid.thumbnail === 'https://cdn/thumb1.jpg', 'vídeo usa thumbnail_url');
+
+const rk = rankCreatives(rows);
+check(Math.abs(rk.avgCpl - 1848 / 132) < 0.01, 'média geral = gasto total ÷ leads totais', rk.avgCpl.toFixed(2));
+check(vid.cpl < rk.avgCpl && rk.list[0].creative_id === 'cr-video', 'o vídeo mais barato fica no topo');
+const v = rk.list.find((g) => g.creative_id === 'cr-video'), i = rk.list.find((g) => g.creative_id === 'cr-img');
+check(v.verdict === 'scale' || v.verdict === 'keep', 'vídeo a ' + v.cpl.toFixed(2) + ' contra média ' + rk.avgCpl.toFixed(2) + ' → ' + v.verdict);
+check(i.verdict === 'replace', 'imagem a ' + i.cpl.toFixed(2) + ' (+' + Math.round(i.vsAvg) + '%) → trocar');
+check(Math.round(v.hook) === 29 && Math.round(v.hold) === 41, 'gancho e retenção do vídeo', Math.round(v.hook) + '% / ' + Math.round(v.hold) + '%');
+check(v.flags.includes('strong_hook') && v.flags.includes('strong_hold'), 'gancho forte e segura até o fim');
+check(rk.video.cpl < rk.image.cpl && rk.video.count === 1 && rk.image.count === 1, 'comparação vídeo × imagem', rk.video.cpl.toFixed(2) + ' vs ' + rk.image.cpl.toFixed(2));
+check(rk.best && rk.best.creative_id === 'cr-video' && rk.worst && rk.worst.creative_id === 'cr-img', 'melhor e pior identificados');
+
+// poucos leads não é julgado
+const few = rankCreatives([{ creative_id: 'z', type: 'image', spend: 50, leads: 2, cpl: 25, impressions: 500, clicks: 10, reach: 400 }, { creative_id: 'y', type: 'image', spend: 500, leads: 50, cpl: 10, impressions: 5000, clicks: 100, reach: 4000 }]);
+check(few.list.find((g) => g.creative_id === 'z').verdict === 'few', 'criativo com 2 leads recebe "poucos dados", não "trocar"');
+// cansaço rebaixa "escalar" para "bom, mas cansando"
+const tired = rankCreatives([{ creative_id: 'a', type: 'video', spend: 500, leads: 60, cpl: 8.33, impressions: 20000, reach: 6000, clicks: 500, views3s: 6000, thruplay: 2500, p100: 800 }, { creative_id: 'b', type: 'video', spend: 500, leads: 30, cpl: 16.7, impressions: 20000, reach: 15000, clicks: 400, views3s: 5000, thruplay: 1500, p100: 500 }]);
+check(tired.list.find((g) => g.creative_id === 'a').verdict === 'refresh', 'barato mas com frequência 3,3 → "bom, mas cansando"');
+
+console.log(fail ? '\n' + fail + ' VERIFICAÇÃO(ÕES) FALHOU' : '\nTudo certo.');
+process.exit(fail ? 1 : 0);
