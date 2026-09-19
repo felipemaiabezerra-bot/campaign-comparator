@@ -2,13 +2,25 @@
 process.env.META_ACCESS_TOKEN = 'fake';
 process.env.META_AD_ACCOUNT_ID = '1323854968064258';
 
+const EXTRA = [];
 const vv = (n) => [{ action_type: 'video_view', value: String(n) }];
 const ads = [
   { id: 'a1', name: 'Mafe/Juan Rent', effective_status: 'ACTIVE', campaign_id: 'c1', campaign: { name: 'ESP CAMPAIGN 043' }, creative: { id: 'cr-video', name: 'Vídeo Mafe/Juan', video_id: 'v1', thumbnail_url: 'https://cdn/thumb1.jpg', object_type: 'VIDEO' } },
   { id: 'a2', name: 'Mafe/Juan Rent (cópia 042)', effective_status: 'PAUSED', campaign_id: 'c2', campaign: { name: 'ESP CAMPAIGN 042' }, creative: { id: 'cr-video', name: 'Vídeo Mafe/Juan', video_id: 'v1', thumbnail_url: 'https://cdn/thumb1.jpg', object_type: 'VIDEO' } },
   { id: 'a3', name: 'Mafe Rent', effective_status: 'ACTIVE', campaign_id: 'c1', campaign: { name: 'ESP CAMPAIGN 043' }, creative: { id: 'cr-img', name: 'Imagem Mafe', image_url: 'https://cdn/img.jpg', object_type: 'PHOTO' } },
   { id: 'a4', name: 'Sem entrega', effective_status: 'PAUSED', campaign_id: 'c1', creative: { id: 'cr-x', name: 'x', image_url: 'https://cdn/x.jpg' } },
+  // sem thumbnail_url: só o hash da imagem
+  { id: 'a5', name: 'Imagem por hash', effective_status: 'ACTIVE', campaign_id: 'c1', creative: { id: 'cr-hash', name: 'Hash', object_story_spec: { link_data: { image_hash: 'abc123' } } } },
+  // sem thumbnail_url: vídeo dentro de object_story_spec
+  { id: 'a6', name: 'Vídeo em OSS', effective_status: 'ACTIVE', campaign_id: 'c1', creative: { id: 'cr-oss', name: 'OSS', object_story_spec: { video_data: { video_id: 'v9' } } } },
+  // sem nada além da publicação
+  { id: 'a7', name: 'Só post', effective_status: 'ACTIVE', campaign_id: 'c1', creative: { id: 'cr-post', name: 'Post', effective_object_story_id: '111_222' } },
 ];
+/*INS*/ [
+  { ad_id: 'a5', spend: '60.00', impressions: '2000', reach: '1800', clicks: '40', actions: [{ action_type: 'leadgen.other', value: '4' }] },
+  { ad_id: 'a6', spend: '60.00', impressions: '2000', reach: '1800', clicks: '40', actions: [{ action_type: 'leadgen.other', value: '4' }] },
+  { ad_id: 'a7', spend: '60.00', impressions: '2000', reach: '1800', clicks: '40', actions: [{ action_type: 'leadgen.other', value: '4' }] },
+].forEach((r) => EXTRA.push(r));
 const insights = [
   { ad_id: 'a1', spend: '1400.00', impressions: '40000', reach: '28000', clicks: '1300', inline_link_clicks: '900', actions: [{ action_type: 'leadgen.other', value: '110' }, { action_type: 'video_view', value: '12000' }],
     video_play_actions: vv(15000), video_thruplay_watched_actions: vv(5000), video_p50_watched_actions: vv(6000), video_p100_watched_actions: vv(2000), video_avg_time_watched_actions: vv(9) },
@@ -16,6 +28,7 @@ const insights = [
     video_play_actions: vv(2000), video_thruplay_watched_actions: vv(600), video_p50_watched_actions: vv(700), video_p100_watched_actions: vv(250), video_avg_time_watched_actions: vv(8) },
   { ad_id: 'a3', spend: '248.00', impressions: '9000', reach: '4000', clicks: '200', inline_link_clicks: '120', actions: [{ action_type: 'leadgen.other', value: '8' }] },
 ];
+const calls = {};
 globalThis.fetch = async (url) => {
   const u = new URL(String(url));
   const p = u.pathname;
@@ -27,7 +40,18 @@ globalThis.fetch = async (url) => {
   } else if (p.endsWith('/insights')) {
     const f = u.searchParams.get('fields') || '';
     if (!f.includes('video_thruplay_watched_actions')) throw new Error('faltou pedir métricas de vídeo');
-    data = insights;
+    data = insights.concat(EXTRA);
+  } else if (p.endsWith('/adimages')) {
+    const hashes = JSON.parse(u.searchParams.get('hashes'));
+    calls.adimages = hashes;
+    data = hashes.map((h) => ({ hash: h, url: 'https://cdn/hash-' + h + '.jpg' }));
+  } else if (u.searchParams.get('ids')) {
+    const ids = u.searchParams.get('ids').split(',');
+    const f = u.searchParams.get('fields');
+    calls.ids = (calls.ids || []).concat(ids);
+    const out = {};
+    ids.forEach((id) => { out[id] = f === 'picture' ? { picture: 'https://cdn/video-' + id + '.jpg' } : { full_picture: 'https://cdn/post-' + id + '.jpg' }; });
+    return { ok: true, status: 200, json: async () => out };
   }
   return { ok: true, status: 200, json: async () => ({ data }) };
 };
@@ -38,7 +62,13 @@ let fail = 0;
 const check = (ok, label, extra) => { if (!ok) fail++; console.log((ok ? '✓ ' : '✗ ') + label + (extra ? ' — ' + extra : '')); };
 
 const rows = await runQuery({ creatives: true, date_preset: 'last_14d' });
-check(rows.length === 2, 'criativo sem entrega fica de fora; os outros viram uma linha por criativo', rows.length + ' linhas');
+check(rows.length === 5, 'criativo sem entrega fica de fora; os outros viram uma linha por criativo', rows.length + ' linhas');
+const byId = (id) => rows.find((r) => r.creative_id === id);
+check(byId('cr-hash').thumbnail === 'https://cdn/hash-abc123.jpg', 'imagem só com hash: miniatura resolvida em act_X/adimages');
+check(byId('cr-oss').thumbnail === 'https://cdn/video-v9.jpg' && byId('cr-oss').type === 'video', 'vídeo em object_story_spec: miniatura pelo /?ids=&fields=picture, e reconhecido como vídeo');
+check(byId('cr-post').thumbnail === 'https://cdn/post-111_222.jpg', 'só com a publicação: miniatura pelo full_picture do post');
+check(!calls.ids.includes('v1'), 'não vai buscar miniatura de quem já tinha (o vídeo v1 não entrou na busca)');
+check(rows.every((r) => r._hints === undefined), 'as pistas internas não vazam para a tela');
 const vid = rows.find((r) => r.creative_id === 'cr-video');
 check(vid && vid.type === 'video', 'reconhece vídeo pelo video_id');
 check(vid.ads.length === 2 && vid.campaigns.length === 2, 'o mesmo vídeo em duas campanhas vira uma linha com as duas', vid.campaigns.map((c) => c.name).join(' + '));
@@ -51,14 +81,14 @@ check(img && img.type === 'image' && img.thumbnail === 'https://cdn/img.jpg', 'i
 check(vid.thumbnail === 'https://cdn/thumb1.jpg', 'vídeo usa thumbnail_url');
 
 const rk = rankCreatives(rows);
-check(Math.abs(rk.avgCpl - 1848 / 132) < 0.01, 'média geral = gasto total ÷ leads totais', rk.avgCpl.toFixed(2));
+check(Math.abs(rk.avgCpl - 2028 / 144) < 0.01, 'média geral = gasto total ÷ leads totais', rk.avgCpl.toFixed(2));
 check(vid.cpl < rk.avgCpl && rk.list[0].creative_id === 'cr-video', 'o vídeo mais barato fica no topo');
 const v = rk.list.find((g) => g.creative_id === 'cr-video'), i = rk.list.find((g) => g.creative_id === 'cr-img');
 check(v.verdict === 'scale' || v.verdict === 'keep', 'vídeo a ' + v.cpl.toFixed(2) + ' contra média ' + rk.avgCpl.toFixed(2) + ' → ' + v.verdict);
 check(i.verdict === 'replace', 'imagem a ' + i.cpl.toFixed(2) + ' (+' + Math.round(i.vsAvg) + '%) → trocar');
 check(Math.round(v.hook) === 29 && Math.round(v.hold) === 41, 'gancho e retenção do vídeo', Math.round(v.hook) + '% / ' + Math.round(v.hold) + '%');
 check(v.flags.includes('strong_hook') && v.flags.includes('strong_hold'), 'gancho forte e segura até o fim');
-check(rk.video.cpl < rk.image.cpl && rk.video.count === 1 && rk.image.count === 1, 'comparação vídeo × imagem', rk.video.cpl.toFixed(2) + ' vs ' + rk.image.cpl.toFixed(2));
+check(rk.video.cpl < rk.image.cpl && rk.video.count === 2 && rk.image.count === 3, 'comparação vídeo × imagem', rk.video.cpl.toFixed(2) + ' vs ' + rk.image.cpl.toFixed(2));
 check(rk.best && rk.best.creative_id === 'cr-video' && rk.worst && rk.worst.creative_id === 'cr-img', 'melhor e pior identificados');
 
 // poucos leads não é julgado
