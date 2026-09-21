@@ -98,5 +98,37 @@ check(few.list.find((g) => g.creative_id === 'z').verdict === 'few', 'criativo c
 const tired = rankCreatives([{ creative_id: 'a', type: 'video', spend: 500, leads: 60, cpl: 8.33, impressions: 20000, reach: 6000, clicks: 500, views3s: 6000, thruplay: 2500, p100: 800 }, { creative_id: 'b', type: 'video', spend: 500, leads: 30, cpl: 16.7, impressions: 20000, reach: 15000, clicks: 400, views3s: 5000, thruplay: 1500, p100: 500 }]);
 check(tired.list.find((g) => g.creative_id === 'a').verdict === 'refresh', 'barato mas com frequência 3,3 → "bom, mas cansando"');
 
+// player: ids dos vídeos e publicação chegam na tela
+check(JSON.stringify(vid.video_ids) === '["v1"]', 'vídeo leva a lista de ids para o player', JSON.stringify(vid.video_ids));
+check(JSON.stringify(byId('cr-oss').video_ids) === '["v9"]', 'vídeo dentro de object_story_spec também vira id do player');
+check(byId('cr-post').story === '111_222', 'a publicação fica guardada como plano B');
+
+// player: endereço do arquivo pedido na hora
+{
+  const { fetchVideoSource } = await import('../lib/meta.js');
+  const seen = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url)); seen.push(u.pathname.split('/').pop() + '?' + u.searchParams.get('fields'));
+    if (u.pathname.endsWith('/1394407099467461')) return { ok: true, status: 200, json: async () => ({ id: '1394407099467461', source: 'https://video.cdn/x.mp4', permalink_url: '/TowerHomeLoans/videos/1394407099467461/', length: 20.1 }) };
+    if (u.pathname.endsWith('/2117443969201777')) return { ok: true, status: 200, json: async () => ({ id: '2117443969201777', permalink_url: '/TowerHomeLoans/videos/2117443969201777/' }) };
+    if (u.pathname.endsWith('/5550000001')) return { ok: false, status: 400, json: async () => ({ error: { code: 10, message: 'no permission' } }) };
+    if (u.pathname.endsWith('/472363819282186_122219923460546092')) return { ok: true, status: 200, json: async () => ({ permalink_url: 'https://www.facebook.com/TowerHomeLoans/posts/1' }) };
+    return { ok: false, status: 404, json: async () => ({ error: { message: 'x' } }) };
+  };
+  const a = await fetchVideoSource('1394407099467461');
+  check(a.source === 'https://video.cdn/x.mp4' && a.permalink === 'https://www.facebook.com/TowerHomeLoans/videos/1394407099467461/', 'vídeo com arquivo: source + link absoluto do Facebook');
+  const n0 = seen.length; await fetchVideoSource('1394407099467461');
+  check(seen.length === n0, 'segunda vez sai do cache, sem nova consulta');
+  const b = await fetchVideoSource('2117443969201777');
+  check(b.source === null && /facebook\.com/.test(b.permalink), 'sem arquivo: devolve só o link para abrir no Facebook');
+  const c = await fetchVideoSource('5550000001', '472363819282186_122219923460546092');
+  check(c.source === null && c.permalink === 'https://www.facebook.com/TowerHomeLoans/posts/1', 'vídeo recusado pela Meta: cai no link da publicação');
+  let bad = false; try { await fetchVideoSource('../me'); } catch (e) { bad = true; }
+  let bad2 = false; try { await fetchVideoSource('1394407099467461', 'x&access_token=1'); } catch (e) { bad2 = true; }
+  check(bad && bad2, 'id ou publicação fora do formato são recusados antes de chamar a Meta');
+  globalThis.fetch = orig;
+}
+
 console.log(fail ? '\n' + fail + ' VERIFICAÇÃO(ÕES) FALHOU' : '\nTudo certo.');
 process.exit(fail ? 1 : 0);
