@@ -129,7 +129,7 @@ check(byId('cr-post').story === '111_222', 'a publicação fica guardada como pl
   check(bad && bad2, 'id ou publicação fora do formato são recusados antes de chamar a Meta');
   // nada responde: o link é montado pelos ids
   const d = await fetchVideoSource('7770000001', '472363819282186_999');
-  check(d.source === null && d.permalink === 'https://www.facebook.com/watch/?v=7770000001' && d.why.length === 2, 'Meta recusa tudo: link montado pelo id e os dois motivos devolvidos', d.why.join(' | '));
+  check(d.source === null && d.permalink === 'https://www.facebook.com/watch/?v=7770000001' && d.why.some((w) => w.startsWith('vídeo:')) && d.why.some((w) => w.startsWith('publicação:')), 'Meta recusa tudo: link montado pelo id e os motivos devolvidos', d.why.join(' | '));
   // publicação com o arquivo no anexo
   globalThis.fetch = async (url) => {
     const u = new URL(String(url));
@@ -139,6 +139,18 @@ check(byId('cr-post').story === '111_222', 'a publicação fica guardada como pl
   };
   const e = await fetchVideoSource('7770000002', '1_2');
   check(e.source === 'https://video.cdn/y.mp4' && e.permalink === 'https://www.facebook.com/x/posts/2', 'vídeo recusado mas a publicação traz o arquivo no anexo');
+  // vídeo recusado com o token do sistema, liberado com o token da Página
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url)); const t = u.searchParams.get('access_token');
+    if (u.pathname.endsWith('/me/accounts')) return { ok: true, status: 200, json: async () => ({ data: [{ id: '472363819282186', name: 'Tower Homeloans.esp', access_token: 'PAGE_TOKEN' }] }) };
+    if (u.pathname.endsWith('/7770000003')) {
+      if (t === 'PAGE_TOKEN') return { ok: true, status: 200, json: async () => ({ source: 'https://video.cdn/z.mp4', permalink_url: '/TowerHomeLoans/videos/7770000003/' }) };
+      return { ok: false, status: 400, json: async () => ({ error: { code: 10, message: '(#10) Application does not have permission for this action' } }) };
+    }
+    return { ok: false, status: 404, json: async () => ({ error: { message: 'x' } }) };
+  };
+  const f = await fetchVideoSource('7770000003');
+  check(f.source === 'https://video.cdn/z.mp4' && !JSON.stringify(f).includes('PAGE_TOKEN'), 'recusado com o token do sistema, toca com o token da Página — e o token da Página não vai para a tela');
   globalThis.fetch = orig;
   const { cleanCreativeName } = await import('../lib/meta.js');
   check(cleanCreativeName('Empiece gratis — Por tiempo limitado 2026-09-11-30d566d86ec1b3fd5b2de212098763dc') === 'Empiece gratis — Por tiempo limitado', 'nome do criativo sem o sufixo automático da Meta');
