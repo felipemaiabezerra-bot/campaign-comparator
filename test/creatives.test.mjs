@@ -151,6 +151,17 @@ check(byId('cr-post').story === '111_222', 'a publicação fica guardada como pl
   };
   const f = await fetchVideoSource('7770000003');
   check(f.source === 'https://video.cdn/z.mp4' && !JSON.stringify(f).includes('PAGE_TOKEN'), 'recusado com o token do sistema, toca com o token da Página — e o token da Página não vai para a tela');
+  // arquivo negado até com o token da Página → prévia do anúncio
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url));
+    if (u.pathname.endsWith('/120251626137570548/previews')) return { ok: true, status: 200, json: async () => ({ data: [{ body: '<iframe src="https://business.facebook.com/ads/api/preview_iframe.php?d=AQ&amp;t=AQ" width="335"></iframe>' }] }) };
+    if (u.pathname.endsWith('/me/accounts')) return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    return { ok: false, status: 400, json: async () => ({ error: { code: 10, message: '(#10) Application does not have permission for this action' } }) };
+  };
+  const g = await fetchVideoSource('7770000004', null, '120251626137570548');
+  check(g.source === null && g.preview === 'https://business.facebook.com/ads/api/preview_iframe.php?d=AQ&t=AQ', 'arquivo negado: usa a prévia do anúncio (iframe da Meta)', g.preview);
+  let bad3 = false; try { await fetchVideoSource('7770000004', null, 'abc'); } catch (e) { bad3 = true; }
+  check(bad3, 'id de anúncio fora do formato é recusado');
   globalThis.fetch = orig;
   const { cleanCreativeName } = await import('../lib/meta.js');
   check(cleanCreativeName('Empiece gratis — Por tiempo limitado 2026-09-11-30d566d86ec1b3fd5b2de212098763dc') === 'Empiece gratis — Por tiempo limitado', 'nome do criativo sem o sufixo automático da Meta');

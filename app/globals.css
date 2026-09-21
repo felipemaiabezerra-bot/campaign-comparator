@@ -662,3 +662,4 @@ select optgroup{background:var(--surface-2);color:var(--ink)}
 .vp-why ul{margin:0 0 8px;padding-left:18px;word-break:break-word}
 .vp-why p{margin:0}
 .vp-frame{display:block;width:100%;aspect-ratio:4/5;max-height:calc(100vh - 140px);border:0;background:#000}
+.vp-prev{display:block;width:360px;max-width:100%;height:min(680px,calc(100vh - 140px));border:0;background:#fff}

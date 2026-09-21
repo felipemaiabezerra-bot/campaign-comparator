@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const u = new URL(request.url);
   try {
-    const v = await fetchVideoSource(u.searchParams.get('id'), u.searchParams.get('story'));
+    const v = await fetchVideoSource(u.searchParams.get('id'), u.searchParams.get('story'), u.searchParams.get('ad'));
     return NextResponse.json({ video: v }, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     const code = (err && err.code) || 'tool_error';
