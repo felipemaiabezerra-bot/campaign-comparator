@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 import { COOKIE_NAME, isAuthed } from './lib/auth';
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|login|api/login).*)'],
+  // api/cron fica de fora porque quem chama é o agendador da Vercel, sem
+  // navegador e sem cookie. Ela tem a própria porta: o segredo em CRON_SECRET.
+  // Sem esse segredo configurado, a rota recusa tudo.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|login|api/login|api/cron).*)'],
 };
 
 export async function middleware(request) {

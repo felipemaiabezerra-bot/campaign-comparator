@@ -167,5 +167,78 @@ check(byId('cr-post').story === '111_222', 'a publicação fica guardada como pl
   check(cleanCreativeName('Empiece gratis — Por tiempo limitado 2026-09-11-30d566d86ec1b3fd5b2de212098763dc') === 'Empiece gratis — Por tiempo limitado', 'nome do criativo sem o sufixo automático da Meta');
 }
 
+// ---------------- nota, vencedores e filtros (v21) ----------------
+{
+  const { rankCreatives, pctRank } = await import('../lib/analysis.js');
+
+  // pctRank: 100 = melhor do grupo; empate fica no meio
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  // percentil clássico: o próprio valor conta meio ponto, então o melhor de 3 dá 83, não 100
+  check(near(pctRank([10, 20, 30], 10, true), 83.33), 'pctRank: o menor custo fica no topo da faixa', String(pctRank([10, 20, 30], 10, true)));
+  check(near(pctRank([10, 20, 30], 30, true), 16.67), 'pctRank: o maior custo fica no fundo da faixa', String(pctRank([10, 20, 30], 30, true)));
+  check(pctRank([10, 20, 30], 10, true) > pctRank([10, 20, 30], 20, true), 'pctRank: menor é melhor quando lowerIsBetter');
+  check(pctRank([1, 2, 3], 3, false) > pctRank([1, 2, 3], 1, false), 'pctRank: maior é melhor quando lowerIsBetter é falso');
+  check(pctRank([10, 10], 10, true) === 50, 'pctRank: empate total fica em 50');
+  check(pctRank([10], 10, true) === null, 'pctRank: um valor só não dá para ranquear');
+  check(pctRank([10, 20], null, true) === null, 'pctRank: valor ausente não recebe posição');
+
+  const rows = [
+    // barato, CTR alto, gancho e retenção fortes → deve vencer
+    { creative_id: 'win', name: 'Vencedor', type: 'video', spend: 300, leads: 30, impressions: 20000, reach: 15000,
+      views3s: 6000, thruplay: 2400, p100: 1200, link_ctr: 3.2 },
+    // caro e fraco → deve sair
+    { creative_id: 'bad', name: 'Caro', type: 'video', spend: 400, leads: 8, impressions: 20000, reach: 9000,
+      views3s: 2000, thruplay: 300, p100: 100, link_ctr: 1.1 },
+    // no meio
+    { creative_id: 'mid', name: 'Médio', type: 'image', spend: 200, leads: 14, impressions: 9000, reach: 7000, link_ctr: 2.0 },
+    // sem volume para julgar
+    { creative_id: 'few', name: 'Poucos', type: 'image', spend: 20, leads: 1, impressions: 800, reach: 700, link_ctr: 2.5 },
+  ];
+  const r = rankCreatives(rows);
+  const by = Object.fromEntries(r.list.map((g) => [g.creative_id, g]));
+
+  check(by.few.score === null && by.few.judged === false, 'criativo com menos de 3 leads não recebe nota');
+  check(by.few.winner === false, 'sem nota, não é vencedor');
+  check(by.win.score > by.mid.score && by.mid.score > by.bad.score, 'a nota ordena o bom acima do médio acima do ruim',
+    [by.win.score, by.mid.score, by.bad.score].join(' > '));
+  check(by.win.score >= 0 && by.win.score <= 100, 'a nota fica entre 0 e 100', String(by.win.score));
+  check(by.win.winner === true, 'o barato com taxas fortes entra em vencedores');
+  check(by.bad.winner === false, 'o caro não entra em vencedores');
+  check(r.winners.length === 1 && r.winners[0].creative_id === 'win', 'winners traz só quem passou, ordenado pela nota');
+  check(r.judgedCount === 3, 'judgedCount conta só quem tem leads suficientes', String(r.judgedCount));
+  check(by.win.rank === 1, 'a melhor nota fica em primeiro no ranking', String(by.win.rank));
+  check(by.few.rank === null, 'quem não tem nota não entra no ranking');
+
+  // imagem não tem gancho nem retenção: a nota usa só custo por lead e CTR
+  const kinds = by.mid.scoreParts.map((p) => p.key).sort().join(',');
+  check(kinds === 'cpl,ctr', 'imagem pontua só por custo por lead e CTR', kinds);
+  const vkinds = by.win.scoreParts.map((p) => p.key).sort().join(',');
+  check(vkinds === 'cpl,ctr,hold,hook', 'vídeo pontua pelas quatro partes', vkinds);
+  const wsum = by.win.scoreParts.reduce((s, p) => s + p.weight, 0);
+  check(wsum === 100, 'os pesos do vídeo somam 100', String(wsum));
+
+  // o piso de leads é configurável e muda quem é julgado
+  const strict = rankCreatives(rows, { rules: { minLeads: 20 } });
+  const sby = Object.fromEntries(strict.list.map((g) => [g.creative_id, g]));
+  check(sby.mid.score === null && sby.win.score !== null, 'subir o mínimo de leads tira os de pouco volume da nota');
+  check(strict.minLeads === 20, 'o mínimo usado volta no resultado para a tela explicar');
+
+  // a nota de corte também é configurável
+  const easy = rankCreatives(rows, { rules: { winnerScore: 1 } });
+  check(easy.winners.length >= 2, 'baixar a nota de corte aumenta a lista de vencedores', String(easy.winners.length));
+
+  // vencedor exige custo por lead no máximo na média, mesmo com nota alta
+  const twoGood = rankCreatives([
+    { creative_id: 'a', name: 'A', type: 'image', spend: 100, leads: 10, impressions: 5000, reach: 4000, link_ctr: 3 },
+    { creative_id: 'b', name: 'B', type: 'image', spend: 300, leads: 10, impressions: 5000, reach: 4000, link_ctr: 1 },
+  ], { rules: { winnerScore: 0 } });
+  const tb = Object.fromEntries(twoGood.list.map((g) => [g.creative_id, g]));
+  check(tb.a.winner === true && tb.b.winner === false, 'acima da média de custo por lead não é vencedor, mesmo com nota de corte zero');
+
+  // lista vazia não quebra
+  const empty = rankCreatives([]);
+  check(empty.winners.length === 0 && empty.judgedCount === 0, 'período sem criativo não quebra o ranking');
+}
+
 console.log(fail ? '\n' + fail + ' VERIFICAÇÃO(ÕES) FALHOU' : '\nTudo certo.');
 process.exit(fail ? 1 : 0);

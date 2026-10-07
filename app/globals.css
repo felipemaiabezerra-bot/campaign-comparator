@@ -606,6 +606,18 @@ select optgroup{background:var(--surface-2);color:var(--ink)}
 .crvd.good{background:var(--good);color:#04130c}
 .crvd.warn{background:var(--warn);color:#241a00}
 .crvd.bad{background:var(--bad);color:#fff}
+/* nota do criativo (v21) */
+.crscore{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:baseline;gap:4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#000a;color:#fff;cursor:help}
+.crscore b{font-size:13px;font-weight:800;letter-spacing:0}
+.crscore i{font-style:normal;opacity:.7;font-size:10px}
+.crscore.win{background:var(--good);color:#04130c}
+.crc-win{box-shadow:0 0 0 1px var(--good) inset}
+.crsn{font-variant-numeric:tabular-nums;cursor:help}
+.crsn.win{color:var(--good)}
+.crml{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.crml input{width:58px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
+.crbtn{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
+.crbtn:hover{border-color:var(--cr);color:var(--cr)}
 .crbody{padding:12px 14px 14px;display:grid;gap:10px}
 .crname{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crcamps{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px}
