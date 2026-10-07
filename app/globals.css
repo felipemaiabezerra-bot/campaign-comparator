@@ -613,6 +613,7 @@ select optgroup{background:var(--surface-2);color:var(--ink)}
 .crscore.win{background:var(--good);color:#04130c}
 .crc-win{box-shadow:0 0 0 1px var(--good) inset}
 .crsn{font-variant-numeric:tabular-nums;cursor:help}
+.crpos{color:var(--ink-3);font-variant-numeric:tabular-nums;font-weight:600}
 .crsn.win{color:var(--good)}
 .crml{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
 .crml input{width:58px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}

@@ -55,9 +55,12 @@ Acima dos cards há quatro controles:
 - **Mostrar** — todos, só os vencedores, só os candidatos a sair, ou só os que ainda não têm dado suficiente.
 - **Tipo** — vídeos, imagens ou os dois.
 - **Ordem** — nota, veredito, custo por lead, gasto ou gancho.
+- **Ranking** — recorta os **top 3, 5, 10 ou 20** por nota, entre os que sobraram dos outros filtros. Quem não tem nota (volume abaixo do mínimo) fica de fora do recorte.
 - **Leads mín.** — o piso para um criativo receber nota. Padrão 3. Subir para 10 ou 20 tira os que parecem bons por sorte de poucos leads.
 
-O botão **Melhores de sempre** faz de uma vez o que você faria em quatro cliques: todas as campanhas, desde o início, só os vencedores, ordenado por nota. É a lista de quais criativos merecem voltar ao ar ou servir de base para o próximo vídeo. As escolhas ficam guardadas no navegador.
+O botão **Melhores de sempre** faz de uma vez o que você faria em cinco cliques: todas as campanhas, desde o início, só os vencedores, ordenado por nota, top 10. É a lista de quais criativos merecem voltar ao ar ou servir de base para o próximo vídeo. As escolhas ficam guardadas no navegador.
+
+**Posição no ranking.** O selo na miniatura e a coluna `#` da tabela mostram a posição do criativo **na conta inteira**, não na lista filtrada. Então o "top 3 entre vídeos" pode aparecer como #1, #2 e #5 — os três melhores vídeos, com a colocação real de cada um entre todos os criativos. É de propósito: a colocação é uma propriedade do criativo, não do filtro que você escolheu.
 
 **Uma ressalva que o rodapé repete.** O custo por lead depende também do formulário, do público e do leilão da época. Dois criativos que rodaram em meses diferentes não são comparáveis só pela nota — um criativo de setembro que apontava para um formulário com verificação por SMS sai pior que um de outubro sem ela, e a diferença é o formulário, não o criativo. Gancho, retenção e CTR de link medem o criativo em si e atravessam períodos melhor. Quando só um criativo tem leads suficientes no período, não há com quem comparar custo por lead: a nota passa a vir só de gancho e retenção.
 

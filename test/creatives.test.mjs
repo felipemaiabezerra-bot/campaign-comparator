@@ -240,5 +240,50 @@ check(byId('cr-post').story === '111_222', 'a publicação fica guardada como pl
   check(empty.winners.length === 0 && empty.judgedCount === 0, 'período sem criativo não quebra o ranking');
 }
 
+// ---------------- recorte por posição no ranking (v21.2) ----------------
+// A tela faz o recorte; aqui testamos a mesma regra sobre a saída do motor.
+{
+  const { rankCreatives } = await import('../lib/analysis.js');
+  const mk = (id, spend, leads, ctr) => ({ creative_id: id, name: id, type: 'image', spend, leads,
+    impressions: 5000, reach: 4000, link_ctr: ctr });
+  const r = rankCreatives([
+    mk('a', 100, 20, 3.0),  // melhor
+    mk('b', 150, 20, 2.5),
+    mk('c', 200, 20, 2.0),
+    mk('d', 300, 20, 1.5),
+    mk('e', 50, 1, 4.0),    // sem leads suficientes: sem nota, sem posição
+  ]);
+
+  // mesma função de recorte que renderCr usa
+  const topN = (list, n) => {
+    if (!(n > 0)) return list;
+    const ranked = list.filter((g) => g.score != null).sort((x, y) => y.score - x.score).slice(0, n);
+    const keep = new Set(ranked.map((g) => g.creative_id || g.name));
+    return list.filter((g) => keep.has(g.creative_id || g.name));
+  };
+
+  const t3 = topN(r.list, 3).map((g) => g.creative_id).sort().join(',');
+  check(t3 === 'a,b,c', 'top 3 devolve os três de melhor nota', t3);
+  check(topN(r.list, 3).every((g) => g.rank <= 3), 'todos os do top 3 têm posição 1 a 3');
+  check(!topN(r.list, 5).some((g) => g.creative_id === 'e'), 'quem não tem nota fica fora do recorte, mesmo pedindo top 5');
+  check(topN(r.list, 0).length === r.list.length, 'ranking "todos" não recorta nada');
+  check(topN(r.list, 99).length === 4, 'pedir mais do que existe devolve só quem tem nota', String(topN(r.list, 99).length));
+
+  // recorte depois do filtro de tipo: top 2 entre vídeos, não os vídeos do top 2 geral
+  const mix = rankCreatives([
+    { creative_id: 'v1', name: 'v1', type: 'video', spend: 100, leads: 20, impressions: 20000, reach: 15000, views3s: 6000, thruplay: 2400, link_ctr: 3 },
+    { creative_id: 'i1', name: 'i1', type: 'image', spend: 90, leads: 20, impressions: 5000, reach: 4000, link_ctr: 3.5 },
+    { creative_id: 'v2', name: 'v2', type: 'video', spend: 220, leads: 20, impressions: 20000, reach: 15000, views3s: 3000, thruplay: 600, link_ctr: 1.5 },
+  ]);
+  const onlyVideo = mix.list.filter((g) => g.type === 'video');
+  const topVideo = topN(onlyVideo, 1).map((g) => g.creative_id).join(',');
+  check(topVideo === 'v1', 'com filtro de tipo, o recorte é entre os que sobraram', topVideo);
+
+  // a posição continua sendo a geral, não a da lista filtrada
+  const v1 = mix.list.find((g) => g.creative_id === 'v1');
+  const i1 = mix.list.find((g) => g.creative_id === 'i1');
+  check(v1.rank !== i1.rank && [1, 2, 3].includes(v1.rank), 'a posição no selo é a da conta inteira, não a do filtro');
+}
+
 console.log(fail ? '\n' + fail + ' VERIFICAÇÃO(ÕES) FALHOU' : '\nTudo certo.');
 process.exit(fail ? 1 : 0);
