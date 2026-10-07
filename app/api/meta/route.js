@@ -3,6 +3,10 @@ import { runQuery } from '../../../lib/meta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+// A Vercel corta a função no padrão da conta (10 s no Hobby). Consultas largas
+// — todos os criativos, desde o início — passam disso. lib/meta.js tem um
+// orçamento interno menor que este teto e devolve o que já tem antes do corte.
+export const maxDuration = 60;
 
 export async function POST(request) {
   let body = {};

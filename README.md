@@ -290,6 +290,17 @@ test/
 middleware.js          bloqueia tudo que não passou pela senha
 ```
 
+### Quando aparece "não respondeu a tempo"
+A Vercel corta a função no limite da conta (10 segundos no plano Hobby, se nada disser o contrário). Uma consulta larga — **todos os criativos, desde o início** — faz dezenas de chamadas em sequência à Graph API e passa disso. O painel cortava no meio e mostrava erro de conexão.
+
+Desde a v21.1:
+
+- As rotas `/api/meta`, `/api/meta/video` e `/api/ghl` declaram `maxDuration = 60`.
+- `lib/meta.js` carrega um **orçamento de tempo por pedido** (45 s por padrão, `META_BUDGET_MS`) e um teto por chamada (15 s, `META_CALL_TIMEOUT_MS`). Quando o prazo está acabando, ele para de paginar e para de buscar miniatura e devolve o que já tem, em vez de ser cortado.
+- Uma chamada que trava agora vira erro `timeout`, com a mensagem certa na tela: *"A consulta ficou grande demais e passou do tempo. Escolha um período menor ou uma campanha só."*
+
+Se mesmo assim der timeout com "Desde o início", a conta tem histórico demais para uma consulta só — use "Últimos 90 dias" ou filtre por campanha. O orçamento está em variável de ambiente justamente para poder ser afrouxado sem mexer no código.
+
 ## Manutenção
 
 - **Trocar a conta de anúncios**: mude `META_AD_ACCOUNT_ID` na Vercel e faça *Redeploy*.
