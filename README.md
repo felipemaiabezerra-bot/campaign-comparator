@@ -81,7 +81,14 @@ Se a permissão `pages_read_engagement` não aparecer na lista ao gerar o token,
 
 Com a alteração ligada (3d), cada card tem *Pausar* para o anúncio daquele criativo.
 
-### Por que o GoHighLevel ficou numa aba separada
+#### Filtros da lista "Leads do período"
+Quatro filtros que se combinam: **campanha**, **atendente**, **status** (deletados / sem os deletados / fechados) e **etapa**, mais a busca por nome.
+
+O seletor de etapa é montado a partir dos leads do período, com a contagem de cada uma ao lado — então o próprio dropdown já é um resumo do funil. A ordem é a do pipeline no GoHighLevel (`stageOrder`), não alfabética. Depois das etapas reais vêm quatro que o painel inventa, porque na tabela elas ocupam a coluna Etapa: *Fechado*, *Perdido*, *Deletado* e *Sem etapa*. O valor do filtro é sempre o nome em português; só o rótulo na tela é traduzido, para que trocar de idioma não desligue o filtro.
+
+Trocar o período pode fazer a etapa escolhida deixar de existir — nesse caso o filtro se limpa sozinho, em vez de ficar ligado por baixo mostrando zero resultados.
+
+## Por que o GoHighLevel ficou numa aba separada
 Meta e CRM medem coisas diferentes e em ritmos diferentes: a Meta conta o lead na hora em que o formulário é enviado, o CRM conta o que aconteceu com ele depois. Misturar os dois na mesma tela leva a conclusões erradas. Na aba de comparação o bloco do CRM continua existindo por campanha, mas separado por uma linha divisória. Na visão geral da conta não há mais bloco de CRM — ele vive na aba própria.
 
 Os dados vêm da Graph API da Meta. O token fica **apenas no servidor**, em variável de ambiente: ele nunca é enviado ao navegador nem gravado no código.
