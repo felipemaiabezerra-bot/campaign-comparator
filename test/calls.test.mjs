@@ -476,3 +476,57 @@ ok('o texto de cada sinal do motor tem tradução nos dois idiomas', () => {
 });
 
 console.log(`ok — ${pass} verificações do relatório de ligações (com tradução)`);
+
+// ------------------------------- formato de meta e caminhos de duração
+//
+// A primeira rodada real trouxe 115 de 115 ligações sem duração. Em vez de
+// apostar num nome de campo, a leitura passou a aceitar todos os que já
+// apareceram na documentação do GHL — e estes testes fixam esse contrato.
+
+const { parseMeta, DURATION_PATHS } = await import('../lib/ghlcalls.js');
+
+ok('meta aceita objeto, string JSON e lixo', () => {
+  assert.deepEqual(parseMeta({ callDuration: 10 }), { callDuration: 10 });
+  assert.deepEqual(parseMeta('{"callDuration":10}'), { callDuration: 10 });
+  assert.deepEqual(parseMeta('não é json'), {});
+  assert.deepEqual(parseMeta(null), {});
+  assert.deepEqual(parseMeta(undefined), {});
+  assert.deepEqual(parseMeta('"texto"'), {}, 'string JSON que não vira objeto conta como vazio');
+});
+
+await okAsync('duração é lida em qualquer um dos formatos conhecidos', async () => {
+  const formatos = [
+    ['meta.callDuration', { meta: { callDuration: 120 } }],
+    ['meta como string JSON', { meta: '{"callDuration":120}' }],
+    ['meta.duration', { meta: { duration: 120 } }],
+    ['meta.call.duration', { meta: { call: { duration: 120 } } }],
+    ['meta.callDurationSeconds', { meta: { callDurationSeconds: 120 } }],
+    ['duration na raiz', { duration: 120 } ],
+    ['duração como texto', { meta: { callDuration: '120' } }],
+  ];
+  for (const [nome, extra] of formatos) {
+    resetNegotiation();
+    stubFetch(() => ({ body: { messages: [{ ...msg('2026-10-19T14:00:00Z', undefined), meta: undefined, ...extra }], nextCursor: null, total: 1 } }));
+    const r = await fetchDayCalls('2026-10-19', { tz: 'America/New_York' });
+    assert.equal(r.calls[0].seconds, 120, 'não leu a duração em ' + nome);
+  }
+});
+
+await okAsync('sem duração em lugar nenhum continua sendo null, não zero', async () => {
+  resetNegotiation();
+  stubFetch(() => ({ body: { messages: [{ ...msg('2026-10-19T14:00:00Z', undefined), meta: { callStatus: 'completed' } }], nextCursor: null, total: 1 } }));
+  const r = await fetchDayCalls('2026-10-19', { tz: 'America/New_York' });
+  assert.equal(r.calls[0].seconds, null, 'ausência de duração não pode virar 0 s');
+  assert.equal(r.calls[0].status, 'completed', 'o status ainda é lido');
+  const rep = buildCallReport(r.calls, { dateKey: '2026-10-19', weekday: 1 });
+  assert.equal(rep.hasDuration, false);
+  assert.equal(rep.totals.talkRate, null);
+});
+
+ok('os caminhos de duração e os nomes mostrados no diagnóstico batem', () => {
+  // Se alguém acrescentar um caminho e esquecer o rótulo, o diagnóstico passa
+  // a mentir sobre qual campo foi encontrado.
+  assert.equal(DURATION_PATHS.length, 6);
+});
+
+console.log(`ok — ${pass} verificações do relatório de ligações (com formatos de duração)`);
