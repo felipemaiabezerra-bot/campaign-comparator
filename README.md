@@ -248,6 +248,60 @@ O agendamento está em `vercel.json`: `0 12 * * *`, ou seja, **12h UTC** — 8h 
 ### O que o resumo traz
 Só as campanhas ativas com gasto (até três, da que mais gasta para a que menos gasta), com o veredito, os números do período, até três problemas e a primeira ação recomendada. Campanha sem problema aparece com bolinha verde e uma linha. O texto é sempre em português, independente do idioma escolhido na tela.
 
+## 3e. Relatório diário de ligações (aba CRM)
+
+Na aba **CRM · GoHighLevel**, no topo, há o bloco **Ligações do dia**: um dia por vez, com o seletor de data, os botões de dia anterior/seguinte e "Hoje".
+
+O dia é fechado automaticamente todo dia e vai para o WhatsApp — mesmo caminho do resumo de campanhas, mesmo `CRON_SECRET`, mesmo `ALERT_TO`.
+
+### A pegadinha que define esta parte
+
+**A API pública do GoHighLevel não tem rota de ligações.** O pedido está aberto no fórum de ideias do GHL desde 2023 e nunca foi atendido. O que existe é a exportação de mensagens por localização, e uma ligação é uma mensagem de canal `Call`:
+
+```
+GET /conversations/messages/export?locationId=…&channel=Call
+    &startDate=…&endDate=…&sortBy=createdAt&sortOrder=asc&limit=1000
+```
+
+Isso resolve o dia inteiro em uma ou duas requisições. A alternativa — varrer as conversas e pedir as mensagens de cada uma — custaria umas 200 requisições por dia e não caberia no tempo de uma função da Vercel.
+
+Duas coisas a documentação do GHL **não** diz, e por isso o código negocia em vez de chutar: qual valor do cabeçalho `Version` vale hoje (a doc antiga diz `2021-04-15`, a atual diz `v3`) e em que formato `startDate`/`endDate` são aceitos. O painel tenta as combinações na primeira consulta e guarda a que funcionou.
+
+E há um cuidado que evita número errado com cara de número certo: um parâmetro que a API não entende ela **ignora em silêncio**, devolvendo a localização inteira. Como o pedido é em ordem crescente, a primeira mensagem da primeira página tem de cair dentro do dia; se não cair, aquela combinação é descartada.
+
+### Antes de confiar nos números: "Verificar acesso"
+
+O botão **Verificar acesso** é a primeira coisa a usar depois do deploy. Ele diz, com dado real, se o token alcança as ligações, em que versão, em que formato de data, quantas ligações vieram, quantas têm duração e quantas têm atendente. Não devolve nome, telefone nem conteúdo de mensagem.
+
+Se der erro de permissão: no GHL, em **Settings → Private Integrations**, marque os escopos de **Conversations** e **Conversations/Message** e gere o token de novo. O painel usa o mesmo `GHL_API_TOKEN` do funil — não há variável nova.
+
+### O que o relatório traz
+
+| Número | Como é calculado |
+|---|---|
+| Ligações | todas as mensagens de canal `Call` do dia |
+| Conversas | ligações com **1 minuto ou mais** — a mesma definição da análise do ano |
+| Horas ao telefone | soma da duração só das conversas |
+| Por atendente | agrupado por `userId`, com o mesmo mapa de nomes do resto da aba |
+| Por hora | hora local de Massachusetts, não UTC |
+| Tentativas | contatos que passaram de 6 ligações no dia |
+
+A referência de 14% de taxa de conversa, o dia típico de 124 ligações e o limite de 6 tentativas saíram da análise do ano de 2026 (36.039 ligações). Estão todos em `CALL_RULES`, em `lib/callreport.js`: mexer ali muda a tela e a mensagem do WhatsApp juntas.
+
+Três avisos que o painel dá e vale ler:
+
+- **"Dia em andamento"** — hoje ainda vai mudar. O relatório fechado é o do dia anterior.
+- **"Os números são um piso"** — a paginação não terminou dentro do tempo. Não é o total do dia.
+- **"vieram sem duração"** — sem duração não existe "conversa", e o painel mostra só volume em vez de inventar 0%.
+
+### Horário
+
+O segundo agendamento está em `vercel.json`: `0 11 * * *`, ou seja **11h UTC** — 7h da manhã em Massachusetts no horário de verão. O plano gratuito da Vercel permite **dois** agendamentos, um disparo por dia cada, então o resumo de campanhas das 8h continua intacto.
+
+O relatório é sempre do **dia anterior**, nunca "de agora". O agendador da Vercel atrasa até uma hora, e sempre para frente: calcular o dia a partir do relógio faria o relatório pular ou repetir um dia quando o disparo atrasasse.
+
+Para testar sem mandar mensagem: `/api/cron/calls?key=SEU_CRON_SECRET&dry=1` devolve o texto e o relatório inteiro em JSON. Com `&date=2026-10-19` fecha um dia específico.
+
 ## 4. Rodar no seu computador (opcional)
 
 ```bash
@@ -280,11 +334,16 @@ app/
   login/page.js        tela de senha
   api/meta/route.js    rota que fala com a Graph API
   api/ghl/route.js     rota que fala com o GoHighLevel
+  api/ghl/calls/       relatório de ligações de um dia; ?probe=1 é o diagnóstico
+  api/cron/calls/      fecha o dia anterior e manda no WhatsApp (CRON_SECRET)
   api/login/route.js   login e logout
   globals.css          estilo do painel
 lib/
   meta.js              tradução dos pedidos do painel para a Graph API
   ghl.js               leitura de contatos, oportunidades e pipelines do GoHighLevel
+  ghlcalls.js          ligações do GHL pela exportação de mensagens (canal Call) e os helpers de fuso
+  callreport.js        as regras do relatório de ligações — tela E WhatsApp, mesmo motor
+  calldaily.js         junta busca e motor: é o que a tela e o cron pedem
   dashboard.js         toda a lógica e o HTML do painel
   analysis.js          as regras do diagnóstico — usadas pela tela E pelo resumo
   alerts.js            monta o resumo diário a partir da análise
@@ -297,6 +356,7 @@ test/
   alerts.test.mjs      o resumo de ponta a ponta, sem mandar mensagem de verdade
   write.test.mjs       a escrita: centavos, recusas, senha, freio — sem tocar na Meta
   creatives.test.mjs   agrupamento por criativo, regras de gancho/retenção/veredito e o player
+  calls.test.mjs       relatório de ligações: fuso, motor, negociação com o GHL e tradução
 middleware.js          bloqueia tudo que não passou pela senha
 ```
 

@@ -676,3 +676,26 @@ select optgroup{background:var(--surface-2);color:var(--ink)}
 .vp-why p{margin:0}
 .vp-frame{display:block;width:100%;aspect-ratio:4/5;max-height:calc(100vh - 140px);border:0;background:#000}
 .vp-prev{display:block;width:360px;max-width:100%;height:min(680px,calc(100vh - 140px));border:0;background:#fff}
+
+/* ---------- relatório diário de ligações (aba CRM) ---------- */
+.cvpanel .cvbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.cvpanel .cvbar input[type=date]{background:var(--bg-2);color:var(--ink-1);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:13px}
+.cvpanel .cvbar button{background:var(--bg-2);color:var(--ink-1);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.cvpanel .cvbar button:hover:not(:disabled){border-color:var(--ink-3)}
+.cvpanel .cvbar button:disabled{opacity:.45;cursor:default}
+.cvprobe{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 10px;background:var(--bg-2)}
+.cvprobe p{margin:0 0 4px}
+.cvprobe p:last-child{margin:0}
+.cvsig{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.cvsig li{position:relative;padding-left:16px;font-size:13px;color:var(--ink-2)}
+.cvsig li::before{content:"";position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.cvsig li.warn::before{background:var(--warn,#d8a200)}
+.cvsig li.bad::before{background:var(--bad,#d44)}
+.cvtab{width:100%;border-collapse:collapse;margin:12px 0 0;font-size:13px}
+.cvtab th,.cvtab td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}
+.cvtab th:first-child,.cvtab td:first-child{text-align:left}
+.cvtab th{color:var(--ink-3);font-weight:600;font-size:12px}
+.cvhrs{display:flex;align-items:flex-end;gap:3px;height:76px;margin:14px 0 0}
+.cvhr{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.cvhr .bar{display:block;width:100%;background:var(--a);border-radius:3px 3px 0 0;opacity:.75}
+.cvhr .hl{font-size:10px;color:var(--ink-3);margin-top:3px}
