@@ -25,7 +25,7 @@ export async function POST(request) {
 
   try {
     const period = body.period || {};
-    const data = body.view === 'debug' ? await crmDebug(period) : await crmSummary(period);
+    const data = body.view === 'debug' ? await crmDebug(period) : await crmSummary(period, { fresh: Boolean(body.fresh) });
     return NextResponse.json({ payload: data, cache: { storedAt: Date.now() } });
   } catch (err) {
     const code = (err && err.code) || 'ghl_error';

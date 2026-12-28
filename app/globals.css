@@ -699,3 +699,11 @@ select optgroup{background:var(--surface-2);color:var(--ink)}
 .cvhr{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
 .cvhr .bar{display:block;width:100%;background:var(--a);border-radius:3px 3px 0 0;opacity:.75}
 .cvhr .hl{font-size:10px;color:var(--ink-3);margin-top:3px}
+
+/* aba Funil por agente */
+.agfun td:first-child{white-space:nowrap;width:1%;padding-right:14px}
+.agfun .track{min-width:120px}
+td.agrate{display:flex;align-items:center;gap:8px;min-width:150px}
+td.agrate .track{flex:1;min-width:70px}
+td.agrate .n{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.agrules{margin-top:10px;font-size:12px}
