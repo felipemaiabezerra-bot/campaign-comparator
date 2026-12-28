@@ -142,6 +142,8 @@ O arquivo `.gitignore` já impede que `node_modules`, `.next` e qualquer `.env` 
 | `GHL_API_TOKEN` | opcional — token do GoHighLevel (funil e receita) |
 | `GHL_LOCATION_ID` | opcional — ID da subconta do GoHighLevel |
 | `GHL_DISCARD_TAGS` | opcional — tags de contato deletado, separadas por vírgula |
+| `GHL_ADVANCED_STAGES` | opcional — trechos do nome das etapas que contam como "avançou" na aba Funil por agente |
+| `GHL_CLOSED_STAGES` | opcional — trechos do nome das etapas que contam como "fechou" (oportunidade ganha sempre conta) |
 | `GHL_USER_NAMES` | opcional — nomes dos atendentes por ID (`id:Nome,id:Nome`), se o token não tiver users.readonly |
 | `GHL_APP_URL` | opcional — endereço do seu GHL para os links "Abrir no GHL" (padrão app.gohighlevel.com) |
 | `ALERT_TO`, `CRON_SECRET`, `WHATSAPP_*` | opcionais — resumo diário no WhatsApp, ver 3c |

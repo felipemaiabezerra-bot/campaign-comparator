@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node test/analysis.test.mjs && node test/alerts.test.mjs && node test/write.test.mjs && node test/creatives.test.mjs && node test/budget.test.mjs && node test/calls.test.mjs"
+    "test": "node test/analysis.test.mjs && node test/alerts.test.mjs && node test/write.test.mjs && node test/creatives.test.mjs && node test/budget.test.mjs && node test/calls.test.mjs && node test/agents.test.mjs"
   },
   "dependencies": {
     "next": "14.2.15",
